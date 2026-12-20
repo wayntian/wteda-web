@@ -1,0 +1,282 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>WTEDA Web · 本地工程查看器</title><style>:root{color-scheme:dark;--bg:#0d1621;--panel:#152533;--muted:#aec4d2;--line:#345368;--mint:#8aebce}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf5f8;font:1rem/1.6 system-ui,sans-serif}header,main{width:min(1150px,calc(100% - 2rem));margin:auto}header{display:flex;gap:.9rem;align-items:center;padding:1rem 0}.logo{background:var(--mint);color:#12252a;padding:.35rem .75rem;border-radius:8px;font-size:1.4rem;font-weight:900}h1,h2,p{margin:0 0 .55rem}header h1{line-height:1.15;margin:0}header p{color:var(--muted);margin:0;font-size:.95rem}.toolbar{display:flex;gap:.55rem;flex-wrap:wrap}.button,button{display:inline-block;border:1px solid #507486;padding:.48rem .75rem;min-height:42px;border-radius:7px;font:inherit;color:inherit;background:#203847;cursor:pointer}.toolbar input{position:absolute;width:1px;height:1px;opacity:0}.toolbar:has(#files:focus-visible) [for=files],.toolbar:has(#folder:focus-visible) [for=folder],button:focus-visible{outline:3px solid #ffe495;outline-offset:2px}.privacy{margin:1rem 0 .5rem;color:var(--mint)}#status{color:var(--muted);min-height:1.6rem;margin-bottom:1rem}.workspace{display:grid;grid-template-columns:minmax(12rem,20rem) minmax(0,1fr);gap:.8rem}.workspace>*{min-width:0;padding:.85rem 1rem;background:var(--panel);border:1px solid var(--line);border-radius:12px}ul{padding-left:1.25rem;margin:.6rem 0}li{margin-bottom:.4rem;overflow-wrap:anywhere}li button{max-width:100%;text-align:left;border:0;text-decoration:underline;text-underline-offset:.2em;background:none;padding:.3rem;min-height:32px}li button[aria-current=true]{color:var(--mint)}.part{color:#ffcfa3}canvas{width:100%;height:clamp(260px,50vh,540px);display:block;background:#0a1620;border:1px solid var(--line);border-radius:8px;touch-action:none}fieldset{border:1px solid var(--line);border-radius:7px;margin:.6rem 0;padding:.5rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border-bottom:1px solid var(--line);padding:.35rem;text-align:left;overflow-wrap:anywhere}td:last-child,th:last-child{width:34%}.small{color:var(--muted);font-size:.9rem}@media(max-width:680px){.workspace{grid-template-columns:1fr}}
+
+@media(max-width:620px){.toolbar{gap:.45rem}.toolbar .button,.toolbar button{flex:1 1 40%;text-align:center}.workspace aside{max-height:25vh;overflow:auto}#viewer{min-width:0;overflow:auto}}
+
+#linked-demo{margin:0 0 26px;padding:clamp(12px,3vw,24px);border:1px solid #324b52;border-radius:18px;background:#13262b;color:#eff6ec}#linked-demo h2{margin:.18em 0;font-size:clamp(1.45rem,3vw,2.1rem)}#linked-demo p{margin:.4em 0;color:#c3ded5}.linked-board{display:grid;grid-template-columns:1.02fr 1fr;gap:18px;perspective:850px;margin:15px 0}.linked-board figure{margin:0;min-width:0}.linked-board svg{display:block;width:100%;height:auto}.linked-board figcaption{font-size:.86rem;color:#c3ded5}.board-motion{transform-origin:center;animation:tour 8s ease-in-out infinite;will-change:transform}@keyframes tour{0%,100%{transform:rotateY(-14deg) rotateX(7deg)}50%{transform:rotateY(16deg) rotateX(-5deg)}}#linked-demo:hover .board-motion,#linked-demo:focus-within .board-motion,#linked-demo[data-paused] .board-motion{animation-play-state:paused}.linked-board [data-ref]{cursor:pointer;outline:none}.linked-board [data-ref]>*{transition:stroke-width .13s}.linked-board [data-ref][aria-pressed=true]>*:first-child,.linked-board [data-ref]:focus>*:first-child{stroke:#ffbd72;stroke-width:4}.linked-board [data-ref] text{pointer-events:none}@media(max-width:540px){.linked-board{gap:7px}.linked-board figcaption{font-size:.7rem}}@media(prefers-reduced-motion:reduce){.board-motion{animation:none}}
+.board-motion{touch-action:pan-y;cursor:grab}.linked-targets{display:flex;gap:8px}.linked-targets button,#pause-linked{min-height:44px;min-width:48px}.linked-targets button[aria-pressed=true]{outline:2px solid #ffbd72}.board-motion.linked-dragged{animation:none} @media(prefers-reduced-motion:reduce){#pause-linked{display:none}}</style></head><body>
+<header><span class="logo" aria-hidden="true">W</span><div><h1>WTEDA Web</h1><p>本地 Altium 查看器 · 04</p></div></header>
+<main>
+<section id="linked-demo" aria-labelledby="linked-title">
+<h2 id="linked-title">同一块板，两种看法</h2><p>合成示例 · 拖动小板，点器件看两图联动。</p>
+<div class="linked-board">
+<figure><svg class="board-motion" viewBox="0 0 330 205" aria-label="示例 PCB 的立体示意"><defs><linearGradient id="board-tint"><stop stop-color="#0e5d51"/><stop offset="1" stop-color="#207765"/></linearGradient></defs>
+<path d="M31 48L266 24L302 78V151L66 189L31 136Z" fill="#0b4c43"/>
+<path d="M31 40L266 16L302 70V141L66 179L31 128Z" fill="url(#board-tint)" stroke="#9bc7a4" stroke-width="2"/>
+<g fill="#193e37" stroke="#c7b789" stroke-width="4"><circle cx="49" cy="58" r="7"/><circle cx="271" cy="40" r="7"/><circle cx="277" cy="125" r="7"/><circle cx="69" cy="151" r="7"/></g>
+<path d="M70 88L115 83m51-7l39-5m37 6l16 27-149 23-31-14" fill="none" stroke="#a1ba72" stroke-width="6" stroke-linecap="round"/>
+<g fill="#dfca8f"><rect x="58" y="84" width="15" height="10" rx="3"/><rect x="67" y="107" width="15" height="10" rx="3"/></g><text x="58" y="78" fill="#eef1d5" font-size="13">J1</text>
+<g data-ref="R1" role="button" tabindex="0" aria-label="PCB 电阻 R1" aria-pressed="false"><rect x="107" y="66" width="68" height="33" rx="7" fill="transparent" stroke="transparent"/><rect x="119" y="74" width="42" height="17" rx="3" fill="#30363b" stroke="#cfbf94" stroke-width="3"/><text x="130" y="63" fill="#f3f4dc" font-size="15">R1</text></g>
+<g data-ref="D1" role="button" tabindex="0" aria-label="PCB 发光二极管 D1" aria-pressed="false"><rect x="202" y="52" width="46" height="44" rx="7" fill="transparent" stroke="transparent"/><circle cx="225" cy="75" r="14" fill="#f8a56d" stroke="#fbd599" stroke-width="3"/><text x="213" y="48" fill="#f3f4dc" font-size="15">D1</text></g>
+</svg><figcaption>PCB · 立体示意</figcaption></figure>
+<figure><svg viewBox="0 0 330 205" aria-label="同一示例的平面原理图">
+<rect x="12" y="16" width="305" height="168" rx="8" fill="#f1f1e3" stroke="#8ba696" stroke-width="2"/>
+<path d="M57 96H107M159 96h29m54 0h41v49H57v-49" fill="none" stroke="#366757" stroke-width="3"/><circle cx="57" cy="96" r="4" fill="#366757"/><circle cx="57" cy="145" r="4" fill="#366757"/><text x="43" y="77" fill="#304d46" font-size="14">J1</text>
+<g data-ref="R1" role="button" tabindex="0" aria-label="原理图电阻 R1" aria-pressed="false"><rect x="101" y="64" width="64" height="56" rx="8" fill="transparent" stroke="transparent"/><rect x="108" y="85" width="51" height="22" rx="2" fill="none" stroke="#244b41" stroke-width="3"/><text x="122" y="78" fill="#263f39" font-size="15">R1</text></g>
+<g data-ref="D1" role="button" tabindex="0" aria-label="原理图发光二极管 D1" aria-pressed="false"><rect x="185" y="62" width="61" height="58" rx="8" fill="transparent" stroke="transparent"/><path d="M188 96h9m0-12l23 12-23 12zm23-12v24m0-12h22m-25-18 8-8m-2 1 3-1v4m1 6 8-8m-3 1 4-2v4" fill="none" stroke="#244b41" stroke-width="3"/><text x="196" y="78" fill="#263f39" font-size="15">D1</text></g>
+</svg><figcaption>原理图 · 平面示意</figcaption></figure>
+</div><div class="linked-targets" aria-label="器件快捷选择"><button data-ref="R1" aria-pressed="false">R1</button><button data-ref="D1" aria-pressed="false">D1</button></div><p id="linked-status" aria-live="polite">尚未选择器件。</p><button id="pause-linked" type="button" aria-pressed="false">暂停转动</button>
+</section>
+<div class="toolbar"><label class="button" for="files">打开文件</label><input type="file" id="files" accept=".PrjPcb,.SchDoc,.PcbDoc" multiple><label class="button" for="folder">打开工程文件夹</label><input type="file" id="folder" webkitdirectory multiple><button type="button" id="clear">清空会话</button><button type="button" id="demo">打开合成示例</button></div>
+<p class="privacy">工程文件仅在当前浏览器处理：不上传、不用于训练、不写入网站存储。清空会话或关闭页面后，本工具不保留文件。</p>
+<p id="status" role="status">可同时选中多个文件。用「打开工程文件夹」保留目录关系。不支持文件夹时，改用多选文件。</p>
+<div class="workspace"><aside><h2>工程文件</h2><details><summary>项目概况 · 本地规则</summary><p id="project-count">未打开文件</p><small>根据文件的扩展名分类，与文件内的电气用途无关；未调用 AI。</small></details><ul id="tree"></ul></aside><section id="viewer" tabindex="-1"><h2>支持范围</h2><p>PrjPcb：列出真实项目引用并匹配选择的目录。PcbDoc：预览支持的原生线段、圆弧和过孔子集。SchDoc：核对容器，不渲染原理图。</p><p>PCB 视图不显示焊盘、填充、敷铜、完整板框或元件，也不用于设计规则检查。</p></section></div>
+</main><script>const Altium=(()=>{
+const U=0xffffffff,E=0xfffffffe;
+const signature=[0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1];
+const cfb=b=>signature.every((x,i)=>b[i]===x);
+const utf=new TextDecoder('utf-16le');
+function decode(b){
+ if(b[0]===255&&b[1]===254)return utf.decode(b);
+ if(b[0]===254&&b[1]===255)return new TextDecoder('utf-16be').decode(b);
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}
+}
+function docpaths(b){
+ const s=decode(b);
+ if(s.includes('\0'))throw Error('不是支持的文本工程索引');
+ const out=[];let section=false;
+ for(const line of s.split(/\r?\n|\r/)){
+  const hdr=line.match(/^\s*\[([^\]]+)\]\s*$/); if(hdr){section=/^(?:Generated)?Document\d+$/i.test(hdr[1].trim());continue;}
+  const m=section&&line.match(/^\s*DocumentPath\s*=\s*(.*?)\s*$/i);if(m&&m[1])out.push(m[1].replace(/^"(.*)"$/,'$1'));
+ }return out;
+}
+function matchRef(ref, project, files){
+ const info=s=>s.replaceAll('\\','/').split('/');
+ if(/^([A-Za-z]:|[/\\])/.test(ref))return {status:'外部绝对路径，未自动关联'};
+ const rel=info(project);rel.pop();
+ for(const t of info(ref)){if(!t||t==='.')continue;if(t==='..'){if(rel.length<=1)return {status:'超出所选根目录'};rel.pop();}else rel.push(t);}
+ const key=rel.join('/');
+ const exact=files.filter(f=>f.path===key);if(exact.length===1)return {status:'已匹配',file:exact[0]};
+ const fold=files.filter(f=>f.path.toLowerCase()===key.toLowerCase());if(fold.length===1)return {status:'大小写不同',file:fold[0]};
+ return {status:exact.length||fold.length?'多项冲突，未自动关联':'未选入'};
+}
+function compound(b){
+ const v=new DataView(b.buffer,b.byteOffset,b.byteLength);
+ const u=o=>v.getUint32(o,true), short=o=>v.getUint16(o,true);
+ if(!cfb(b)||b.length<512||short(28)!==0xfffe)throw Error('不是完整的 CFB 复合文件');
+ const version=short(26), sh=short(30);
+ if(!((version===3&&sh===9)||(version===4&&sh===12))||short(32)!==6)throw Error('不支持的 CFB 版本');
+ const ss=2**sh,max=Math.floor(b.length/ss)-1, limit=Math.min(b.length,100*1024*1024);
+ function sector(id){if(id>=max)throw Error('CFB 扇区地址越界');return b.subarray((id+1)*ss,(id+2)*ss);}
+ const dif=[];const fatN=u(44),difN=u(72);
+ if(fatN>max||difN>max)throw Error('无效的 CFB 表大小');
+ for(let i=0;i<109;i++){const a=u(76+i*4);if(a!==U)dif.push(a);}
+ let s=u(68);const seenDif=new Set();
+ for(let i=0;i<difN;i++){if(seenDif.has(s))throw Error('CFB DIFAT 循环');seenDif.add(s);let off=sector(s).byteOffset-b.byteOffset;for(let j=0;j<ss-4;j+=4){let a=u(off+j);if(a!==U)dif.push(a);}s=u(off+ss-4);}
+ if(dif.length<fatN||new Set(dif.slice(0,fatN)).size!==fatN) throw Error('CFB FAT 表不完整');
+ const fat=new Uint32Array(fatN*ss/4);for(let i=0;i<fatN;i++){const off=sector(dif[i]).byteOffset-b.byteOffset;for(let j=0;j<ss/4;j++)fat[i*ss/4+j]=u(off+j*4);}
+ function chain(root,tab,read,block,size){
+  if(size===0)return new Uint8Array(0);
+  if(size!==null&&(!Number.isSafeInteger(size)||size<0||size>limit))throw Error('CFB 流超出读取上限');
+  const ids=[];const seen=new Set();let id=root;
+  while(id!==E){if(id>=tab.length||seen.has(id)||ids.length*block>=limit)throw Error('CFB 流链损坏');seen.add(id);ids.push(id);id=tab[id];}
+  const bytes=ids.length*block,n=size===null?bytes:size;if(bytes<n)throw Error('CFB 流提前结束');
+  const out=new Uint8Array(n);for(let i=0;i<ids.length&&i*block<n;i++)out.set(read(ids[i]).subarray(0,n-i*block),i*block);return out;
+ }
+ const big=(id,n)=>chain(id,fat,sector,ss,n);
+ const dir=big(u(48),null),dv=new DataView(dir.buffer);
+ const entries=[];
+ for(let p=0;p+128<=dir.length;p+=128){
+  const n=dv.getUint16(p+64,true),type=dir[p+66];
+  if(type&&(![1,2,5].includes(type)||n<2||n>64||n%2))throw Error('CFB 目录条目无效');
+  const d=o=>dv.getUint32(p+o,true);
+  entries.push({name:type?utf.decode(dir.subarray(p,p+n-2)):'',type,left:d(68),right:d(72),child:d(76),start:d(116),size:d(120)+(version===4?d(124)*2**32:0)});
+ }
+ if(entries[0]?.type!==5)throw Error('CFB 缺少根目录');
+ const tree=new Map();const stack=[[entries[0].child,'']];const accessed=new Set();
+ while(stack.length){
+  const [i,p]=stack.pop();if(i===U)continue;if(i>=entries.length||accessed.has(i)||!entries[i].type)throw Error('CFB 目录树损坏');
+  accessed.add(i);const t=entries[i];const p2=p+t.name;
+  if(tree.has(p2.toLowerCase()))throw Error('CFB 目录名称冲突');
+  tree.set(p2.toLowerCase(),t);stack.push([t.left,p],[t.right,p]);if(t.type===1)stack.push([t.child,p2+'/']);
+ }
+ let miniTable, miniData;
+ function stream(path){
+  const t=tree.get(path.toLowerCase());if(!t||t.type!==2)return null;
+  if(t.size===0)return new Uint8Array(0);if(t.size>=u(56))return big(t.start,t.size);
+  if(!miniTable){const mini=big(u(60),u(64)*ss);const x=new DataView(mini.buffer);miniTable=new Uint32Array(mini.length/4);for(let i=0;i<miniTable.length;i++)miniTable[i]=x.getUint32(i*4,true);miniData=big(entries[0].start,entries[0].size);}
+  return chain(t.start,miniTable,i=>{if(i*64+64>miniData.length)throw Error('CFB 迷你流地址越界');return miniData.subarray(i*64,i*64+64);},64,t.size);
+ }
+ return {stream,entries:Array.from(tree.keys())};
+}
+function parsePCB(b){
+ const source=compound(b), items=[];
+ let excluded=0,seen=0;
+ const categories=[['Tracks6',4,33],['Arcs6',1,45],['Vias6',3,31]];
+ for(const [name,type,min] of categories){
+  const arr=source.stream(name+'/Data'),hdr=source.stream(name+'/Header');if(!arr)continue;
+  const declared=hdr&&hdr.length>=4?new DataView(hdr.buffer,hdr.byteOffset,hdr.byteLength).getUint32(0,true):null;
+  const dv=new DataView(arr.buffer,arr.byteOffset,arr.byteLength);
+  let count=0;
+  for(let p=0;p<arr.length;){
+   if(arr.length-p<5||arr[p]!==type)throw Error(name+' 记录标识异常');
+   const n=dv.getUint32(p+1,true), q=p+5;
+   if(n<min||n>arr.length-q)throw Error(name+' 记录长度异常');
+   p=q+n;count++;seen++;if(seen>250000)throw Error('图元超过 250,000 项');
+   const i=o=>dv.getInt32(q+o,true),f=o=>dv.getFloat64(q+o,true),layer=arr[q];
+   if(type===3){
+    const x=i(13),y=i(17),diameter=i(21), hole=i(25);
+    if(diameter<=0||hole<0||hole>diameter){excluded++;continue;}
+    items.push({kind:'via',x,y,diameter,hole,layer:'via',start:arr[q+29],end:arr[q+30]});
+   }else if(!((layer>=1&&layer<=38)||(layer>=57&&layer<=72))||arr[q+2]===2){excluded++;continue;}
+   else if(type===4){const width=i(29);if(n<33||width<=0){excluded++;continue;}items.push({kind:'track',x:i(13),y:i(17),x2:i(21),y2:i(25),width,layer});}
+   else{const radius=i(21),start=f(25),end=f(33),width=n>=45?i(41):0;if(radius<=0||width<=0||!Number.isFinite(start)||!Number.isFinite(end)){excluded++;continue;}items.push({kind:'arc',x:i(13),y:i(17),radius,start,end,width,layer});}
+  }
+  if(declared!==null&&count!==declared)throw Error(name+' 记录数和 Header 不一致');
+ }
+ return {items,seen,excluded,entries:source.entries};
+}
+return {cfb,decode,docpaths,matchRef,compound,parsePCB};
+})();
+</script><script>(() => {
+const $=id=>document.getElementById(id);
+let files=[], current=null, generation=0, release=()=>{};
+const max=100*1024*1024;
+const ext=f=>f.path.split('.').at(-1)?.toLowerCase();
+const accepted=new Set(['prjpcb','schdoc','pcbdoc']);
+function node(tag,t,cls){const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e;}
+function clearView(){release();release=()=>{};$('viewer').replaceChildren();}
+function setStatus(t){$('status').textContent=t;}
+function defaultView(){
+ clearView();$('viewer').append(node('h2','支持范围'),node('p','PrjPcb：真实文档引用。PcbDoc：原生布线、圆弧与过孔的有限预览。SchDoc：仅识别，不渲染。'),node('p','视图不含焊盘、敷铜或板框，不能用于生产检查。','small'));
+}
+function showList(){
+ $('tree').replaceChildren();
+ const count=type=>files.filter(f=>ext(f)===type).length;
+ $('project-count').textContent=files.length?`${files.length} 个文件：${count('prjpcb')} 个项目清单，${count('pcbdoc')} 个 PCB 文档，${count('schdoc')} 个原理图文档。`:'未打开文件。';
+ for(const f of files){
+  const button=node('button',f.path);button.type='button';button.addEventListener('click',()=>{open(f);$('viewer').focus();});
+  if(f===current)button.setAttribute('aria-current','true');
+  const item=node('li');item.append(button);$('tree').append(item);
+ }
+}
+function ingest(input){
+ const all=Array.from(input.files||[]);input.value='';load(all);
+}
+function load(all){
+ if(!all.length)return;
+ generation++;current=null;files=[];
+ for(const file of all){const path=file.webkitRelativePath||file.name,f={file,path};if(accepted.has(ext(f)))files.push(f);if(files.length>=2000)break;}
+ files.sort((a,b)=>(ext(b)==='prjpcb')-(ext(a)==='prjpcb')||a.path.localeCompare(b.path));
+ showList();setStatus(files.length?`已收录 ${files.length} 个文件（最多 2000 个）；非 Altium 文档未读入。`:'没有找到 PrjPcb、SchDoc 或 PcbDoc。');
+ if(files.length)open(files[0]);else defaultView();
+}
+$('files').addEventListener('change',()=>ingest($('files')));
+$('folder').addEventListener('change',()=>ingest($('folder')));
+function clear(){generation++;files=[];current=null;$('files').value='';$('folder').value='';showList();defaultView();setStatus('会话已清空。');}
+$('clear').addEventListener('click',clear);
+$('demo').addEventListener('click',()=>{
+ const sample={"Trial.PrjPcb": "W0Rlc2lnbl0KRG9jdW1lbnRQYXRoPUlnbm9yZQpbRG9jdW1lbnQxXQpEb2N1bWVudFBhdGg9VHJpYWwuUGNiRG9jCltEb2N1bWVudDJdCkRvY3VtZW50UGF0aD0ic3ViXGEuU2NoRG9jIgpbRG9jdW1lbnQzXQpEb2N1bWVudFBhdGg9YzpcdGVtcFxleHRlcm5hbC5QY2JEb2MK", "Trial.PcbDoc": "0M8R4KGxGuEAAAAAAAAAAAAAAAAAAAAAPgADAP7/CQAGAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAEAAABQAAAAEAAAD+////AAAAAAQAAAD///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////9SAG8AbwB0ACAARQBuAHQAcgB5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFgAFAf//////////AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAACAAQAAAAAAAFQAcgBhAGMAawBzADYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAEBBAAAAAcAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/v///wAAAAAAAAAASABlAGEAZABlAHIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAgEDAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAABEAGEAdABhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgACAf///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAoAAAAAAAAAEEAcgBjAHMANgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAEB//////////8FAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/v///wAAAAAAAAAASABlAGEAZABlAHIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAgEGAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAABAAAAAAAAABEAGEAdABhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgACAf///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAA0AAAAAAAAAFYAaQBhAHMANgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAEB//////////8IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/v///wAAAAAAAAAASABlAGEAZABlAHIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAgEJAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAAAAAAAABEAGEAdABhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgACAf///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUAAAAkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCMAAAABAAAAAAAAAAAAAAAAoIYBAEANAwDgkwQAgBoGAIgTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABLwAAACAAAAAAAAAAAAAAAABADQMA4JMEAECcAAAAAAAAAAAAAAAAAAAAgFZAoA8AAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMfAAAAAAAAAAAAAAAAAAAAAOCTBACAGgYAIE4AAEAfAAABIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAACAAAA/v////7////9/////v///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////v////7////+/////v////7////+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8="}, chosen=Object.entries(sample).map(([name,b64])=>{
+  const file=new File([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],name);
+  Object.defineProperty(file,'webkitRelativePath',{value:'合成示例/'+name});
+  return file;
+ });
+ load(chosen);setStatus('合成示例：虚构文件，只用于演示，不含真实工程。');
+});
+
+window.addEventListener('pagehide',clear);
+async function open(f){
+ const ticket=++generation;current=f;showList();clearView();
+ const v=$('viewer');v.append(node('h2', f.path),node('p','正在读取本机文件…','small'));
+ try{
+  if(f.file.size>max)throw Error('单文件超过 100 MiB 限制');
+  const b=new Uint8Array(await f.file.arrayBuffer());if(ticket!==generation)return;
+  clearView();v.append(node('h2',f.path));
+  if(ext(f)==='prjpcb'){
+   const refs=Altium.docpaths(b);
+   v.append(node('p',`从项目文本读到 ${refs.length} 条 DocumentPath 引用；项目索引本身不包含图纸。 `));
+   if(!refs.length){v.append(node('p','未找到 [Document数字] 小节中的 DocumentPath。','part'));return;}
+   const t=node('table'),h=node('thead'),row=node('tr');row.append(node('th','项目引用'),node('th','本次匹配'));h.append(row);t.append(h);const body=node('tbody');t.append(body);
+   const loaded=files.some(x=>x.file.webkitRelativePath);
+   for(const ref of refs.slice(0,2500)){
+    const match=loaded?Altium.matchRef(ref,f.path,files):{status:'单文件模式，请选工程文件夹匹配'};
+    const r=node('tr');r.append(node('td',ref));const state=node('td');
+    if(match.file){const q=node('button',match.status);q.addEventListener('click',()=>open(match.file));state.append(q);}else state.textContent=match.status;
+    r.append(state);body.append(r);
+   }v.append(t);if(refs.length>2500)v.append(node('p','列表最多显示 2500 条引用。','small'));return;
+  }
+  if(!Altium.cfb(b)){v.append(node('p','未识别 CFB 二进制容器；ASCII、其他变体或损坏文件不在本版范围。','part'));return;}
+  if(ext(f)==='schdoc'){
+   const c=Altium.compound(b);
+   if(!c.entries.includes('fileheader'))throw Error('没有找到 SchDoc 常见的 FileHeader 流');
+   v.append(node('p',`识别为有 FileHeader 的 CFB 容器（${c.entries.length} 个目录项）。本版未解析元件/连线，不展示伪原理图。`,'part'));return;
+  }
+  const data=Altium.parsePCB(b);
+  if(!data.items.length){v.append(node('p','已解析 CFB 容器，但没有可显示的受支持线段、圆弧或过孔；不等于板上没有对象。','part'));return;}
+  v.append(node('p',`原生局部预览：${data.items.length} 个已解码图元，另有 ${data.excluded} 项未显示。焊盘、敷铜、完整板框、器件和网络检查均不在本版范围。`,'part'));
+  release=showBoard(v,data.items);
+  const stats=node('details');stats.append(node('summary','图元统计 · 本地规则'));
+  const n={track:0,arc:0,via:0}, histogram=new Map();
+  for(const o of data.items){n[o.kind]++;histogram.set(o.layer,(histogram.get(o.layer)||0)+1);}
+  stats.append(node('p',`线段 ${n.track} · 圆弧 ${n.arc} · 过孔 ${n.via} · 已识别图层/类别 ${histogram.size}`));
+  stats.append(node('p','只统计本版解码成功的图元，不代表完整 PCB，也不推断器件功能。原文件不更改；未调用 AI。','small'));
+  v.append(stats);
+ }catch(e){if(ticket!==generation)return;clearView();v.append(node('h2',f.path),node('p','无法打开：'+e.message,'part'));}
+}
+function showBoard(parent,items){
+ const layers=new Map();
+ const color=l=>l==='via'?'#f8d795':l===1?'#f47480':l===32?'#60b8ff':`hsl(${(l*53)%360} 60% 66%)`;
+ const names=l=>l==='via'?'过孔':l===1?'顶层铜':l===32?'底层铜':l<32?`内层铜 ${l-1}`:l>=57?`机械 ${l-56}`:({33:'顶层丝印',34:'底层丝印',35:'顶层锡膏',36:'底层锡膏',37:'顶层阻焊',38:'底层阻焊'}[l]||`层 ${l}`);
+ for(const o of items)layers.set(o.layer,true);
+ const field=node('fieldset');field.append(node('legend','图层 · 只显示已解码对象'));
+ const cv=node('canvas');cv.setAttribute('aria-label','可拖动缩放的 PCB 局部预览');
+ for(const key of Array.from(layers.keys()).sort((a,b)=>a==='via'?1:b==='via'?-1:a-b)){
+  const item=node('label');const cb=node('input');cb.type='checkbox';cb.checked=true;cb.addEventListener('change',()=>{layers.set(key,cb.checked);draw();});item.style.color=color(key);item.append(cb,names(key));field.append(item);
+ }
+ const fit=node('button','适合窗口'),zoomIn=node('button','放大'),zoomOut=node('button','缩小');field.append(fit,zoomIn,zoomOut);
+ parent.append(field,cv,node('p','拖动画布平移。复位或缩放可用按钮操作。圆弧预览只展示已支持的导线形状。','small'));
+ let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity,z=1,ox=0,oy=0,drag=null;
+ for(const o of items){
+  const r=o.kind==='arc'?o.radius:o.kind==='via'?o.diameter/2:o.width/2;
+  a=Math.min(a,o.x-r,(o.x2??o.x)-r);b=Math.max(b,o.x+r,(o.x2??o.x)+r);
+  c=Math.min(c,o.y-r,(o.y2??o.y)-r);d=Math.max(d,o.y+r,(o.y2??o.y)+r);
+ }
+ function draw(){
+  const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+  if(w<=0||h<=0)return;
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0a1620';ctx.fillRect(0,0,w,h);
+  const s=Math.min((w-24)/Math.max(b-a,1),(h-24)/Math.max(d-c,1))*z;if(s<=0)return;
+  const sx=x=>w/2+ox+(x-(a+b)/2)*s,sy=y=>h/2+oy-(y-(c+d)/2)*s;
+  ctx.lineCap='round';
+  for(const o of items){if(!layers.get(o.layer))continue;ctx.strokeStyle=color(o.layer);ctx.fillStyle=color(o.layer);ctx.lineWidth=Math.max(1,(o.width??1)*s);
+   ctx.beginPath();if(o.kind==='track'){ctx.moveTo(sx(o.x),sy(o.y));ctx.lineTo(sx(o.x2),sy(o.y2));ctx.stroke();}
+   else if(o.kind==='via'){ctx.arc(sx(o.x),sy(o.y),Math.max(1,o.diameter*s/2),0,2*Math.PI);ctx.fill();
+    if(o.hole>0){ctx.beginPath();ctx.fillStyle='#0a1620';ctx.arc(sx(o.x),sy(o.y),o.hole*s/2,0,2*Math.PI);ctx.fill();}
+   }else{const norm=(x)=>(x%360+360)%360, span=o.end-o.start, tau=2*Math.PI;
+    const start=-norm(o.start)*Math.PI/180,delta=Math.abs(span)>=360?tau:norm(span)*Math.PI/180;
+    if(delta>0){ctx.arc(sx(o.x),sy(o.y),o.radius*s,start,start-delta,true);ctx.stroke();}
+   }
+  }
+ }
+ const scale=k=>{z=Math.min(40,Math.max(.2,z*k));draw();};fit.addEventListener('click',()=>{z=1;ox=oy=0;draw();});zoomIn.addEventListener('click',()=>scale(1.35));zoomOut.addEventListener('click',()=>scale(1/1.35));
+ cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();scale(e.deltaY<0?1.13:1/1.13);},{passive:false});
+ cv.addEventListener('pointerdown',e=>{if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,l:ox,t:oy};cv.setPointerCapture(e.pointerId);});
+ cv.addEventListener('pointermove',e=>{if(e.pointerId!==drag?.id)return;ox=drag.l+e.clientX-drag.x;oy=drag.t+e.clientY-drag.y;draw();});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(event,e=>{if(e.pointerId===drag?.id)drag=null;});
+ const observer=new ResizeObserver(draw);observer.observe(cv);draw();return ()=>observer.disconnect();
+}
+})();
+</script><script>
+(() => {
+ const demo=document.getElementById('linked-demo'),status=document.getElementById('linked-status'), pause=document.getElementById('pause-linked');
+ const parts=Array.from(demo.querySelectorAll('[data-ref]'));
+ function select(ref){parts.forEach(p=>p.setAttribute('aria-pressed',String(p.dataset.ref===ref)));status.textContent=ref==='R1'?'R1 · 限流电阻，板上封装和原理图符号已同时高亮。':'D1 · 发光二极管，板上封装和原理图符号已同时高亮。';}
+ parts.forEach(p=>{p.addEventListener('click',()=>select(p.dataset.ref));p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(p.dataset.ref);}});});
+ const board=demo.querySelector('.board-motion');
+ let drag=null,yaw=0;
+ board.addEventListener('pointerdown',e=>{if(e.target.closest('[data-ref]'))return;drag={id:e.pointerId,x:e.clientX,yaw};board.setPointerCapture(e.pointerId);});
+ board.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId||Math.abs(e.clientX-drag.x)<4)return;yaw=Math.max(-55,Math.min(55,drag.yaw+(e.clientX-drag.x)*.7));board.classList.add('linked-dragged');board.style.transform='rotateY('+yaw+'deg) rotateX(7deg)';pause.textContent='恢复转动';pause.setAttribute('aria-pressed','true');});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture']) board.addEventListener(ev,()=>{drag=null;});
+ pause.addEventListener('click',()=>{if(board.classList.contains('linked-dragged')){board.classList.remove('linked-dragged');board.style.transform='';demo.removeAttribute('data-paused');pause.textContent='暂停转动';pause.setAttribute('aria-pressed','false');return;}const stopped=demo.toggleAttribute('data-paused');pause.setAttribute('aria-pressed',String(stopped));pause.textContent=stopped?'恢复转动':'暂停转动';});
+})();
+</script></body></html>
